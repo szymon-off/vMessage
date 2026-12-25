@@ -108,6 +108,9 @@ public class MessageCommand {
                                                     senderFormat = senderFormat
                                                             .replace("%sender-prefix%", senderData.metaData().getPrefix() != null ? senderData.metaData().getPrefix() : "")
                                                             .replace("%sender-suffix%", senderData.metaData().getSuffix() != null ? senderData.metaData().getSuffix() : "");
+                                                    receiverFormat = receiverFormat
+                                                            .replace("%sender-prefix%", senderData.metaData().getPrefix() != null ? senderData.metaData().getPrefix() : "")
+                                                            .replace("%sender-suffix%", senderData.metaData().getSuffix() != null ? senderData.metaData().getSuffix() : "");
                                                     for (var entry : VMessagePlugin.get().getBroadcaster().getMetaPlaceholders().entrySet()) {
                                                         senderFormat = senderFormat.replace(
                                                                 entry.getKey(),
@@ -116,6 +119,9 @@ public class MessageCommand {
                                                     }
                                                 } else {
                                                     senderFormat = senderFormat
+                                                            .replace("%sender-prefix%", "")
+                                                            .replace("%sender-suffix%", "");
+                                                    receiverFormat = receiverFormat
                                                             .replace("%sender-prefix%", "")
                                                             .replace("%sender-suffix%", "");
                                                 }
@@ -138,6 +144,11 @@ public class MessageCommand {
                                                 }
                                             } else {
                                                 senderFormat = senderFormat
+                                                        .replace("%sender-prefix%", "")
+                                                        .replace("%sender-suffix%", "")
+                                                        .replace("%receiver-prefix%", "")
+                                                        .replace("%receiver-suffix%", "");
+                                                receiverFormat = receiverFormat
                                                         .replace("%sender-prefix%", "")
                                                         .replace("%sender-suffix%", "")
                                                         .replace("%receiver-prefix%", "")
