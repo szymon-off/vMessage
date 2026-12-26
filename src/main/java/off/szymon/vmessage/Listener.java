@@ -28,14 +28,16 @@ import java.util.Optional;
 
 public class Listener {
 
-    @Subscribe
+    @Subscribe(priority = Short.MAX_VALUE)
     private void onMessageSend(PlayerChatEvent e) {
         if (!ConfigManager.get().getConfig().getMessages().getChat().getEnabled()) return;
+
+        Player player = e.getPlayer();
+        if (player.getCurrentServer().isEmpty()) return;
 
         //noinspection deprecation - SignedVelocity is installed
         e.setResult(PlayerChatEvent.ChatResult.denied());
 
-        Player player = e.getPlayer();
         MutePluginCompatibilityProvider mpcp = VMessagePlugin.get().getMutePluginCompatibilityProvider();
 
         mpcp.isMuted(player).thenAcceptAsync(isMuted -> {

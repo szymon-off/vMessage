@@ -1,3 +1,18 @@
 # Project exclude paths
 /target/
 dependency-reduced-pom.xml
+
+# Gradle
+/build/
+.gradle/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
