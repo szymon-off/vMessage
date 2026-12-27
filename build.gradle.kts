@@ -14,6 +14,7 @@ plugins {
     kotlin("jvm") version "2.4.20"
     kotlin("kapt") version "2.4.20"
     id("com.gradleup.shadow") version "9.6.1"
+    `maven-publish`
 }
 
 group = "off.szymon"
@@ -95,6 +96,23 @@ tasks.shadowJar {
 
 tasks.build {
     dependsOn("shadowJar")
+}
+
+/* Publishing, there is no repository set up yet */
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["shadow"])
+            pom {
+                licenses {
+                    license {
+                        name.set("GPL-3.0")
+                        url.set("https://www.gnu.org/licenses/gpl-3.0.html")
+                    }
+                }
+            }
+        }
+    }
 }
 
 /* Sources */
