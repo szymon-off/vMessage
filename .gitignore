@@ -5,3 +5,10 @@ build
 
 # Personal notes, never pushed
 TEST_PLAN_2.0.md
+
+# IntelliJ, only the shared settings are kept
+.idea/*
+!.idea/copyright/
+!.idea/dictionaries/
+!.idea/inspectionProfiles/
+*.iml
