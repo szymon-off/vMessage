@@ -149,7 +149,7 @@ vMessage reports which features are enabled to [bStats](https://bstats.org/plugi
 
 ## How this was built
 
-Most of vMessage is written by hand, I'd say 90% or more. I use GitHub Copilot for code completion, Claude Chat for quick questions, and Claude Code for code review and small fixes. AI also handled a few repetitive jobs, and it wrote the Javadocs.
+Most of vMessage is written by hand, I'd say 90% or more. I use GitHub Copilot for code completion, Claude Chat for quick questions, and Claude Code for code review, small fixes and some refactoring. AI also handled a few repetitive jobs, and it wrote the Javadocs.
 
 ## Building from source
 
