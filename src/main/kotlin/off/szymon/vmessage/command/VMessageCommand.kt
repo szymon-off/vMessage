@@ -14,7 +14,9 @@ package off.szymon.vmessage.command
 
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.arguments.StringArgumentType
+import com.mojang.brigadier.context.CommandContext
 import com.velocitypowered.api.command.BrigadierCommand
+import com.velocitypowered.api.command.CommandSource
 import off.szymon.fishy.api.FishyAPI
 import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.message.HandlerManager
@@ -49,56 +51,9 @@ class VMessageCommand : PluginCommand("vmessage", "vmsg", "vm") {
                     .requires { it.hasPermission("vmessage.command.vmessage.fake") }
                     .then(BrigadierCommand.requiredArgumentBuilder("type", StringArgumentType.word())
                         .then(BrigadierCommand.requiredArgumentBuilder("player", StringArgumentType.word())
-                            .executes { ctx ->
-                                @Suppress("DuplicatedCode")
-                                val playerString = ctx.getArgument("player", String::class.java)
-                                val player = VMessage.get().proxy.allPlayers.find { it.username.equals(playerString, ignoreCase = true) } ?: run {
-                                    sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>player</#00ffff>'</gray>")
-                                    return@executes Command.SINGLE_SUCCESS // handled properly
-                                }
-
-                                val type = ctx.getArgument("type", String::class.java).lowercase()
-                                val handler = HandlerManager.get().getHandler(type) ?: run {
-                                    sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>type</#00ffff>'</gray>")
-                                    return@executes Command.SINGLE_SUCCESS // handled properly
-                                }
-
-                                if (handler.requiresMessage) {
-                                    sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Not enough arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
-                                    return@executes Command.SINGLE_SUCCESS // handled properly
-                                }
-
-                                handler.broadcast(player)
-                                sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Sent fake '<#00ffff>$type</#00ffff>' message as</gray> <#00ffff>${player.username}</#00ffff>")
-                                return@executes Command.SINGLE_SUCCESS
-                            }
+                            .executes { ctx -> sendFake(ctx, null) }
                             .then(BrigadierCommand.requiredArgumentBuilder("message", StringArgumentType.greedyString())
-                                .executes { ctx ->
-                                    @Suppress("DuplicatedCode")
-                                    val playerString = ctx.getArgument("player", String::class.java)
-                                    val player = VMessage.get().proxy.allPlayers.find { it.username.equals(playerString, ignoreCase = true) } ?: run {
-                                        sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>player</#00ffff>'</gray>")
-                                        return@executes Command.SINGLE_SUCCESS // handled properly
-                                    }
-
-                                    val type = ctx.getArgument("type", String::class.java).lowercase()
-                                    val handler = HandlerManager.get().getHandler(type) ?: run {
-                                        sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>type</#00ffff>'</gray>")
-                                        return@executes Command.SINGLE_SUCCESS // handled properly
-                                    }
-
-                                    if (!handler.requiresMessage) {
-                                        sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Too many arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
-                                        return@executes Command.SINGLE_SUCCESS // handled properly
-                                    }
-
-                                    val message = ctx.getArgument("message", String::class.java)
-
-                                    handler.broadcast(player, message)
-                                    sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Sent fake '<#00ffff>$type</#00ffff>' message as</gray> <#00ffff>${player.username}</#00ffff>")
-
-                                    return@executes Command.SINGLE_SUCCESS
-                                }
+                                .executes { ctx -> sendFake(ctx, ctx.getArgument("message", String::class.java)) }
                             )
                             .suggests { _, builder ->
                                 VMessage.get().proxy.allPlayers.forEach { builder.suggest(it.username) }
@@ -126,6 +81,34 @@ class VMessageCommand : PluginCommand("vmessage", "vmsg", "vm") {
                 )
                 .build()
         )
+    }
+
+    // message is null when it wasn't provided
+    private fun sendFake(ctx: CommandContext<CommandSource>, message: String?): Int {
+        val playerString = ctx.getArgument("player", String::class.java)
+        val player = VMessage.get().proxy.allPlayers.find { it.username.equals(playerString, ignoreCase = true) } ?: run {
+            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>player</#00ffff>'</gray>")
+            return Command.SINGLE_SUCCESS // handled properly
+        }
+
+        val type = ctx.getArgument("type", String::class.java).lowercase()
+        val handler = HandlerManager.get().getHandler(type) ?: run {
+            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Invalid argument provided for '<#00ffff>type</#00ffff>'</gray>")
+            return Command.SINGLE_SUCCESS // handled properly
+        }
+
+        if (handler.requiresMessage && message == null) {
+            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Not enough arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
+            return Command.SINGLE_SUCCESS // handled properly
+        }
+        if (!handler.requiresMessage && message != null) {
+            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Too many arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
+            return Command.SINGLE_SUCCESS // handled properly
+        }
+
+        if (message == null) handler.broadcast(player) else handler.broadcast(player, message)
+        sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Sent fake '<#00ffff>$type</#00ffff>' message as</gray> <#00ffff>${player.username}</#00ffff>")
+        return Command.SINGLE_SUCCESS
     }
 
 }

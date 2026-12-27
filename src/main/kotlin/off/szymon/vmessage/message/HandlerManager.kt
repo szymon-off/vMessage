@@ -66,7 +66,7 @@ class HandlerManager {
         if (Config.get().root.node("messages",id,"enabled").getBoolean(false)) {
             vMessage.logger.info("Loading '$id' handler...")
             val handler = handlerClass.getDeclaredConstructor().newInstance()
-            vMessage.proxy.eventManager.register(vMessage, handler)
+            handler.register()
             handlers[handlerClass] = handler
         } else {
             vMessage.logger.info("Skipping '$id' handler...")

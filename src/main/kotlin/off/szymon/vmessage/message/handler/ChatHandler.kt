@@ -12,9 +12,9 @@
 
 package off.szymon.vmessage.message.handler
 
+import com.velocitypowered.api.event.AwaitingEventExecutor
 import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.PostOrder
-import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.player.PlayerChatEvent
 import com.velocitypowered.api.proxy.Player
 import off.szymon.vmessage.VMessage
@@ -23,18 +23,26 @@ import off.szymon.vmessage.message.MessageSanitizer
 import off.szymon.vmessage.message.MessagesHandler
 import off.szymon.vmessage.message.parser.ChatParser
 
-class ChatHandler : MessagesHandler("chat") {
+class ChatHandler : MessagesHandler("chat"), AwaitingEventExecutor<PlayerChatEvent> {
 
     override val requiresMessage: Boolean = true
 
-    private val order: PostOrder = try {
-        PostOrder.valueOf(Config.get().tree.messages.chat.order.uppercase())
-    } catch (e: IllegalArgumentException) {
-        VMessage.get().logger.warn("Invalid order value in config for chat messages: ${Config.get().tree.messages.chat.order}. Defaulting to LAST.")
-        PostOrder.LAST
+    // CUSTOM is a PostOrder too, but it isn't an actual position
+    @Suppress("DEPRECATION")
+    private val order: PostOrder = PostOrder.entries
+        .find { it != PostOrder.CUSTOM && it.name == Config.get().tree.messages.chat.order.uppercase() }
+        ?: run {
+            VMessage.get().logger.warn("Invalid order value in config for chat messages: ${Config.get().tree.messages.chat.order}. Defaulting to LAST.")
+            PostOrder.LAST
+        }
+
+    // not a @Subscribe method like the other handlers, because annotation args must be compile-time static and order is from the config
+    @Suppress("DEPRECATION")
+    override fun register() {
+        VMessage.get().proxy.eventManager.register(VMessage.get(), PlayerChatEvent::class.java, order, this)
     }
 
-    fun onChat(event: PlayerChatEvent): EventTask? {
+    override fun executeAsync(event: PlayerChatEvent): EventTask? {
         // If other plugins canceled (like LibertyBans or LiteBans if the player is muted)
         if (!event.result.isAllowed) return null
 
@@ -60,22 +68,5 @@ class ChatHandler : MessagesHandler("chat") {
             ChatParser(player, MessageSanitizer.sanitize(message, chatConfig.allowMiniMessage)),
         )
     }
-
-    // I had to do it this way because annotation args must be compile-time static
-
-    @Subscribe(order = PostOrder.FIRST)
-    fun onChatFirst(event: PlayerChatEvent): EventTask? = if (order == PostOrder.FIRST) onChat(event) else null
-
-    @Subscribe(order = PostOrder.EARLY)
-    fun onChatEarly(event: PlayerChatEvent): EventTask? = if (order == PostOrder.EARLY) onChat(event) else null
-
-    @Subscribe(order = PostOrder.NORMAL)
-    fun onChatNormal(event: PlayerChatEvent): EventTask? = if (order == PostOrder.NORMAL) onChat(event) else null
-
-    @Subscribe(order = PostOrder.LATE)
-    fun onChatLate(event: PlayerChatEvent): EventTask? = if (order == PostOrder.LATE) onChat(event) else null
-
-    @Subscribe(order = PostOrder.LAST)
-    fun onChatLast(event: PlayerChatEvent): EventTask? = if (order == PostOrder.LAST) onChat(event) else null
 
 }

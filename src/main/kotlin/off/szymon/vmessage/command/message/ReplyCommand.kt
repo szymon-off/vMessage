@@ -18,8 +18,6 @@ import com.velocitypowered.api.command.BrigadierCommand
 import com.velocitypowered.api.proxy.Player
 import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.command.PluginCommand
-import off.szymon.vmessage.config.Config
-import off.szymon.vmessage.message.MessageSanitizer
 import kotlin.jvm.optionals.getOrNull
 
 class ReplyCommand : PluginCommand("reply", "r") {
@@ -43,24 +41,8 @@ class ReplyCommand : PluginCommand("reply", "r") {
                                 return@executes Command.SINGLE_SUCCESS // handled properly
                             }
 
-                        val messageConfig = Config.get().tree.commands.message
-
-                        val message = MessageSanitizer.sanitize(
-                            ctx.getArgument("message", String::class.java),
-                            messageConfig.allowMiniMessage
-                        )
-
-                        val senderFormat = messageConfig.format.sender
-                        val receiverFormat = messageConfig.format.receiver
-
-                        val parser = MessageCommandParser(sender, receiver, message)
-                        sendMessage(receiver, receiverFormat, parser)
-                        sendMessage(sender, senderFormat, parser)
-
-                        MessageCommand.get().setReplyTargets(sender.uniqueId, receiver.uniqueId)
-
+                        MessageCommand.get().sendPrivateMessage(sender, receiver, ctx.getArgument("message", String::class.java))
                         return@executes Command.SINGLE_SUCCESS
-
                     }
                 )
                 .build()

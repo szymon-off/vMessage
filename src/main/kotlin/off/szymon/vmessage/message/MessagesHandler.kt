@@ -15,12 +15,17 @@ package off.szymon.vmessage.message
 import com.velocitypowered.api.proxy.Player
 import net.kyori.adventure.text.Component
 import off.szymon.fishy.api.messenger.FishyMessenger
+import off.szymon.vmessage.VMessage
 
 abstract class MessagesHandler(val id: String) : FishyMessenger(Component.empty()) {
 
     // whether this handler needs a message to broadcast, so callers can tell the two apart
     // instead of finding out through an UnsupportedOperationException
     open val requiresMessage: Boolean = false
+
+    open fun register() {
+        VMessage.get().proxy.eventManager.register(VMessage.get(), this)
+    }
 
     open fun broadcast(player: Player) {
         throw UnsupportedOperationException("This message handler ($id) doesn't support traditional broadcast")

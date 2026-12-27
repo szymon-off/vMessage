@@ -27,12 +27,8 @@ class ServerAliases {
         fun get() = instance
     }
 
-    var aliases: Map<String, String> = emptyMap()
-        private set
-
     init {
         instance = this
-        loadAliases()
     }
 
     @JvmName("getServerNameFromConnection") // otherwise type erasure makes it so the methods are exactly the same
@@ -46,18 +42,9 @@ class ServerAliases {
     }
 
     fun getServerName(server: RegisteredServer?): String {
-        val name = server?.serverInfo?.name ?: return Config.get().tree.settings.defaultServerName
-        return aliases[name] ?: name
-    }
-
-    fun loadAliases() {
-        // build a new map and swap it in, so a reload drops aliases removed from the config
-        // and never exposes a half filled map to the handlers reading it
-        val loaded = mutableMapOf<String, String>()
-        Config.get().root.node("settings","server-aliases").childrenMap().forEach { (key, value) ->
-            loaded[key.toString()] = value.string ?: return@forEach
-        }
-        aliases = loaded
+        val settings = Config.get().tree.settings
+        val name = server?.serverInfo?.name ?: return settings.defaultServerName
+        return settings.serverAliases[name] ?: name
     }
 
 }

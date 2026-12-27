@@ -59,6 +59,17 @@ class MessageCommand : PluginCommand("message", "msg", "tell", "whisper", "w") {
         replyMap[receiver] = sender
     }
 
+    // used by both /message and /reply
+    fun sendPrivateMessage(sender: Player, receiver: Player, message: String) {
+        val messageConfig = Config.get().tree.commands.message
+
+        val parser = MessageCommandParser(sender, receiver, MessageSanitizer.sanitize(message, messageConfig.allowMiniMessage))
+        sendMessage(receiver, messageConfig.format.receiver, parser)
+        sendMessage(sender, messageConfig.format.sender, parser)
+
+        setReplyTargets(sender.uniqueId, receiver.uniqueId)
+    }
+
     override fun createCommand(): BrigadierCommand {
         return BrigadierCommand(
             BrigadierCommand.literalArgumentBuilder("message")
@@ -77,22 +88,7 @@ class MessageCommand : PluginCommand("message", "msg", "tell", "whisper", "w") {
                                 return@executes Command.SINGLE_SUCCESS // handled properly
                             }
 
-                            val messageConfig = Config.get().tree.commands.message
-
-                            val message = MessageSanitizer.sanitize(
-                                ctx.getArgument("message", String::class.java),
-                                messageConfig.allowMiniMessage
-                            )
-
-                            val senderFormat = messageConfig.format.sender
-                            val receiverFormat = messageConfig.format.receiver
-
-                            val parser = MessageCommandParser(sender, receiver, message)
-                            sendMessage(receiver, receiverFormat, parser)
-                            sendMessage(sender, senderFormat, parser)
-
-                            setReplyTargets(sender.uniqueId, receiver.uniqueId)
-
+                            sendPrivateMessage(sender, receiver, ctx.getArgument("message", String::class.java))
                             return@executes Command.SINGLE_SUCCESS
                         }
                     )
