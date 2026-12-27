@@ -12,7 +12,6 @@
 
 package off.szymon.vmessage.config.migration
 
-import off.szymon.vmessage.config.tree.ServerAliasesConfig
 import org.spongepowered.configurate.objectmapping.ConfigSerializable
 
 @ConfigSerializable
@@ -20,8 +19,8 @@ class LegacyMainConfig {
     lateinit var textComponentSettings: LegacyTextComponentConfig
     lateinit var messages: LegacyMessagesConfig
     lateinit var commands: LegacyCommandsConfig
-    lateinit var luckPermsMeta: LegacyLuckPermsMetaConfig
-    lateinit var serverAliases: ServerAliasesConfig
+    var luckPermsMeta: Map<String, String> = emptyMap()
+    var serverAliases: Map<String, String> = emptyMap()
     var backupConfig: Boolean = false
 }
 
@@ -93,17 +92,4 @@ class LegacyMessageConfig {
 class LegacyMessageFormatConfig {
     lateinit var sender: String
     lateinit var receiver: String
-}
-
-@ConfigSerializable
-class LegacyLuckPermsMetaConfig {
-    lateinit var customName1: String
-    lateinit var customName2: String
-}
-
-@ConfigSerializable
-class LegacyServerAliasesConfig {
-    lateinit var lobby: String
-    lateinit var lobby1: String
-    lateinit var lobby2: String
 }

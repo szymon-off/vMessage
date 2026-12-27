@@ -14,31 +14,21 @@ package off.szymon.vmessage.integration
 
 import com.velocitypowered.api.proxy.Player
 import net.luckperms.api.LuckPermsProvider
-import off.szymon.fishy.api.messenger.parser.PlaceholderParserBuilder
 import off.szymon.vmessage.config.Config
 
-class LuckPermsIntegration : Integration("luck-perms", "luckperms") {
+class LuckPermsIntegration : PlayerMetaIntegration("luck-perms", "luckperms", Config.get().tree.placeholders.luckPerms.customMeta) {
 
     val api = LuckPermsProvider.get()
     val playerAdapter = api.getPlayerAdapter(Player::class.java)
 
-    private val customMeta: Map<String, String> =
-        Config.get().root.node("placeholders", id, "custom-meta").childrenMap()
-            .mapNotNull { (k, v) -> v.string?.let { "&$k&" to it } }
-            .toMap()
-
-    override fun parse(string: String, player: Player): String {
+    override fun getMeta(player: Player): PlayerMeta {
         val metaData = playerAdapter.getMetaData(player)
 
-        val builder = PlaceholderParserBuilder()
-        builder.addPlaceholder($$"$prefix$", metaData.prefix ?: "")
-        builder.addPlaceholder($$"$suffix$", metaData.suffix ?: "")
-
-        customMeta.forEach { (placeholder, metaKey) ->
-            builder.addPlaceholder(placeholder, metaData.getMetaValue(metaKey) ?: "")
+        return object : PlayerMeta {
+            override val prefix: String? = metaData.prefix
+            override val suffix: String? = metaData.suffix
+            override fun getValue(key: String): String? = metaData.getMetaValue(key)
         }
-
-        return builder.build().parse(string)
     }
 
 }

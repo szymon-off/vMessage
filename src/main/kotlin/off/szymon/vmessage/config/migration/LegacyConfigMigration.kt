@@ -14,6 +14,7 @@ package off.szymon.vmessage.config.migration
 
 import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.config.Config
+import off.szymon.vmessage.integration.PlaceholderScope
 import org.spongepowered.configurate.CommentedConfigurationNode
 import org.spongepowered.configurate.loader.HeaderMode
 import org.spongepowered.configurate.yaml.NodeStyle
@@ -60,6 +61,7 @@ class LegacyConfigMigration {
             return
         }
         VMessage.get().logger.info("Migrated the vMessage 1.x config. The old one is kept at $migratedFile")
+        VMessage.get().logger.info("Permissions aren't part of the config, so they were not migrated. If you used the vmessage.silent.* permissions, they are now vmessage-silent.* (see https://github.com/szymon-off/vMessage/wiki/Upgrading-from-1.x#permissions)")
 
         // on case-insensitive filesystems the legacy folder is the live one, which must not be called unused
         if (Files.isSameFile(migratedFile.parent, dataDir)) return
@@ -139,7 +141,6 @@ class LegacyConfigMigration {
     @Suppress("DuplicatedCode")
     private fun migrateLegacyConfig(migratedFile: Path) {
         val legacyConfigRoot = buildLegacyConfigRoot(migratedFile)
-        val newConfigRoot = Config.get().root
         val legacyConfig = legacyConfigRoot.get(LegacyMainConfig::class.java) ?: throw IllegalStateException("Legacy config is invalid, cannot migrate")
         val newConfig = Config.get().tree
 
@@ -152,20 +153,25 @@ class LegacyConfigMigration {
             .replace("%message%", $$"$message$")
             .replace("%sender-server%", $$"$sender_server$")
             .replace("%receiver-server%", $$"$receiver_server$")
-            .replace("%sender-prefix%", "")
-            .replace("%receiver-prefix%", $$"$prefix$")
-            .replace("%sender-suffix%", "")
-            .replace("%receiver-suffix%", $$"$suffix$")
+            .replace("%sender-prefix%", $$"$sender_prefix$")
+            .replace("%receiver-prefix%", $$"$receiver_prefix$")
+            .replace("%sender-suffix%", $$"$sender_suffix$")
+            .replace("%receiver-suffix%", $$"$receiver_suffix$")
         newConfig.commands.message.format.receiver = legacyConfig.commands.message.format.receiver
             .replace("%sender%", $$"$sender$")
             .replace("%receiver%", $$"$receiver$")
             .replace("%message%", $$"$message$")
             .replace("%sender-server%", $$"$sender_server$")
             .replace("%receiver-server%", $$"$receiver_server$")
-            .replace("%sender-prefix%", $$"$prefix$")
-            .replace("%receiver-prefix%", "")
-            .replace("%sender-suffix%", $$"$suffix$")
-            .replace("%receiver-suffix%", "")
+            .replace("%sender-prefix%", $$"$sender_prefix$")
+            .replace("%receiver-prefix%", $$"$receiver_prefix$")
+            .replace("%sender-suffix%", $$"$sender_suffix$")
+            .replace("%receiver-suffix%", $$"$receiver_suffix$")
+        // 1.x filled in &meta& with the meta of whoever was reading the message, so each copy gets its own reader's
+        legacyConfig.luckPermsMeta.keys.forEach { name ->
+            newConfig.commands.message.format.sender = newConfig.commands.message.format.sender.replace("&$name&", PlaceholderScope.SENDER.ampersand(name))
+            newConfig.commands.message.format.receiver = newConfig.commands.message.format.receiver.replace("&$name&", PlaceholderScope.RECEIVER.ampersand(name))
+        }
 
         newConfig.commands.reply.enabled = legacyConfig.commands.message.enableReplyCommand
         newConfig.commands.reply.allowByDefault = legacyConfig.commands.message.allowByDefault
@@ -217,11 +223,28 @@ class LegacyConfigMigration {
             .replace("%prefix%", $$"$prefix$")
             .replace("%suffix%", $$"$suffix$")
 
+        newConfig.settings.serverAliases = legacyConfig.serverAliases
+        newConfig.placeholders.luckPerms.customMeta = legacyConfig.luckPermsMeta
+
         Config.get().save()
 
-        newConfigRoot.node("settings", "server-aliases").from(legacyConfigRoot.node("server-aliases"))
-        newConfigRoot.node("placeholders", "luck-perms", "custom-meta").from(legacyConfigRoot.node("luck-perms-meta"))
-        Config.get().saveRoot()
+        // 2.0 only knows MiniMessage, so legacy colour codes (&c) would now show up as plain text.
+        // custom metas are written as &name& too, they aren't colour codes
+        val legacyColorCode = Regex("[&§][0-9a-fk-orA-FK-OR]")
+        val legacyFormats = listOf(
+            legacyConfig.commands.message.format.sender,
+            legacyConfig.commands.message.format.receiver,
+            legacyConfig.commands.broadcast.format,
+            legacyConfig.messages.chat.format,
+            legacyConfig.messages.join.format,
+            legacyConfig.messages.leave.format,
+            legacyConfig.messages.change.format,
+        )
+        val usesLegacyColors = legacyConfigRoot.node("text-component-settings", "text-deserializer").getString("").equals("legacy", ignoreCase = true)
+                || legacyFormats.any { format -> legacyColorCode.containsMatchIn(legacyConfig.luckPermsMeta.keys.fold(format) { result, name -> result.replace("&$name&", "") }) }
+        if (usesLegacyColors) {
+            VMessage.get().logger.warn("Your 1.x config seems to use legacy colour codes (like &c). vMessage 2.0 only supports MiniMessage, so they carry over as plain text. Replace them with MiniMessage tags (like <red>) in plugins/vmessage/config.yml")
+        }
     }
 
 }

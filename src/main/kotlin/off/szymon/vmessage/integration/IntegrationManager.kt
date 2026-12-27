@@ -39,6 +39,11 @@ class IntegrationManager : IntegrationParser {
     fun loadIntegrations() {
         loadIntegrationIfEnabled(LuckPermsIntegration::class.java, "luck-perms", "luckperms")
         loadIntegrationIfEnabled(PlaceholderApiIntegration::class.java, "placeholder-api", "papiproxybridge")
+
+        // takes the place of LuckPerms when it isn't loaded, so $prefix$ and the like turn into nothing instead of showing up in messages
+        if (getIntegration(LuckPermsIntegration::class.java) == null) {
+            integrations[EmptyMetaIntegration::class.java] = EmptyMetaIntegration(config.tree.placeholders.luckPerms.customMeta)
+        }
     }
 
     fun unloadIntegrations() {
@@ -83,18 +88,21 @@ class IntegrationManager : IntegrationParser {
         return integration as I
     }
 
-    override fun parse(string: String, player: Player): String {
+    override fun parse(string: String, player: Player, scope: PlaceholderScope): String {
         var output = string
         for (i in integrations.values) {
-            output = i.parse(output, player)
+            output = i.parse(output, player, scope)
         }
-        return output
+
+        // MiniMessage refuses to parse legacy § codes, and a prefix or a PlaceholderAPI value can have them.
+        // That would throw for the whole message, so they are removed
+        return output.replace(Regex("§.?"), "")
     }
 
-    fun asMessageParser(player: Player): MessageParser {
+    fun asMessageParser(player: Player, scope: PlaceholderScope = PlaceholderScope.NONE): MessageParser {
         return object : MessageParser {
             override fun parse(string: String): String {
-                return this@IntegrationManager.parse(string, player)
+                return this@IntegrationManager.parse(string, player, scope)
             }
         }
     }

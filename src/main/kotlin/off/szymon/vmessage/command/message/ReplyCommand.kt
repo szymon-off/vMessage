@@ -53,8 +53,9 @@ class ReplyCommand : PluginCommand("reply", "r") {
                         val senderFormat = messageConfig.format.sender
                         val receiverFormat = messageConfig.format.receiver
 
-                        sendMessage(receiver, receiverFormat, MessageCommandParser(sender, receiver, sender, message))
-                        sendMessage(sender, senderFormat, MessageCommandParser(sender, receiver, receiver, message))
+                        val parser = MessageCommandParser(sender, receiver, message)
+                        sendMessage(receiver, receiverFormat, parser)
+                        sendMessage(sender, senderFormat, parser)
 
                         MessageCommand.get().setReplyTargets(sender.uniqueId, receiver.uniqueId)
 

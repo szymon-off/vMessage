@@ -81,7 +81,9 @@ class CommandsConfig {
 @ConfigSerializable
 class MessageConfig {
     var enabled = true
-    @Comment($$"Available placeholders: $sender$, $receiver$, $message$, $sender_server$, $receiver_server$, $prefix$, $suffix$, (custom luckperms metas), (PlaceholderAPI placeholders)")
+    @Comment($$"Available placeholders: $sender$, $receiver$, $message$, $sender_server$, $receiver_server$, $prefix$, $suffix$, $sender_prefix$, $sender_suffix$, $receiver_prefix$, $receiver_suffix$, (custom luckperms metas), (PlaceholderAPI placeholders)\n" +
+            $$"$prefix$, $suffix$, the custom metas (&name&) and the PlaceholderAPI placeholders are always the other player's, so everyone sees the one they are talking to.\n" +
+            $$"To pick a player use $sender_prefix$ / &sender_name& or $receiver_prefix$ / &receiver_name& instead. PlaceholderAPI placeholders can't be picked.")
     var format = MessageFormatConfig()
     var allowMiniMessage = false
     var allowByDefault = true
@@ -125,16 +127,13 @@ class PlaceholdersConfig {
 @ConfigSerializable
 class LuckPermsConfig {
     var enabled = true
-    @Comment("You must predefine your custom metas here to use them in your formats.")
-    var customMeta = CustomMetaConfig()
-}
-
-@ConfigSerializable
-class CustomMetaConfig {
-    @Comment("Used as &custom1&")
-    var custom1 = "meta_key1"
-    @Comment("Used as &custom2& etc.")
-    var custom2 = "meta_key2"
+    @Comment("You must predefine your custom metas here to use them in your formats.\n" +
+            "Each entry is the name you use in formats: the LuckPerms meta key.\n" +
+            "For example custom1: meta_key1 is used as &custom1&, and in /message formats also as &sender_custom1& and &receiver_custom1&.")
+    var customMeta: Map<String, String> = mapOf(
+        "custom1" to "meta_key1",
+        "custom2" to "meta_key2",
+    )
 }
 
 @ConfigSerializable
@@ -146,10 +145,16 @@ class PlaceholderApiConfig {
 
 @ConfigSerializable
 class SettingsConfig {
-    @Comment("Server name to use if retrieving the player's current server fails")
+    @Comment("Server name to use if retrieving the player's current server fails.")
     var defaultServerName = "Unknown"
-    @Comment("Aliases for different server names.")
-    var serverAliases = ServerAliasesConfig()
+    @Comment("Aliases for different server names.\n" +
+            "Each entry is the server's name in velocity.toml: the name to show instead.\n" +
+            "For example lobby1: Lobby shows the server lobby1 as Lobby.")
+    var serverAliases: Map<String, String> = mapOf(
+        "lobby" to "Lobby",
+        "lobby1" to "Lobby",
+        "lobby2" to "Lobby",
+    )
     @Comment("Players with these permissions will not trigger the join, leave, or change messages.\n" +
             "\"vmessage-silent\" was chosen as the permission prefix to prevent vmessage.* triggering the silent permissions.")
     var silentPermissions = SilentPermissionsConfig()
@@ -161,13 +166,6 @@ class SettingsConfig {
             "Will log a message to the console if an update is available.\n" +
             "This won't work when running a development build.")
     var checkForUpdates = true
-}
-
-@ConfigSerializable
-class ServerAliasesConfig {
-    var lobby = "Lobby"
-    var lobby1 = "Lobby"
-    var lobby2 = "Lobby"
 }
 
 @ConfigSerializable

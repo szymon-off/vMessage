@@ -87,8 +87,9 @@ class MessageCommand : PluginCommand("message", "msg", "tell", "whisper", "w") {
                             val senderFormat = messageConfig.format.sender
                             val receiverFormat = messageConfig.format.receiver
 
-                            sendMessage(receiver, receiverFormat, MessageCommandParser(sender, receiver, sender, message))
-                            sendMessage(sender, senderFormat, MessageCommandParser(sender, receiver, receiver, message))
+                            val parser = MessageCommandParser(sender, receiver, message)
+                            sendMessage(receiver, receiverFormat, parser)
+                            sendMessage(sender, senderFormat, parser)
 
                             setReplyTargets(sender.uniqueId, receiver.uniqueId)
 

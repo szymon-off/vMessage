@@ -23,7 +23,10 @@ class PlaceholderApiIntegration : Integration("placeholder-api", "papiproxybridg
     val api = PlaceholderAPI.createInstance()
     val timeout = Config.get().tree.placeholders.placeholderApi.bridgeTimeout
 
-    override fun parse(string: String, player: Player): String {
+    override fun parse(string: String, player: Player, scope: PlaceholderScope): String {
+        // PlaceholderAPI placeholders are written the way it expects them (%player_name%), there is no way to tell sender and receiver apart
+        if (scope != PlaceholderScope.NONE) return string
+
         return try {
             api
                 .formatPlaceholders(string, player.uniqueId)

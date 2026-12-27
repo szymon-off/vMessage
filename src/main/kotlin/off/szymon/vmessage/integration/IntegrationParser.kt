@@ -16,6 +16,7 @@ import com.velocitypowered.api.proxy.Player
 
 interface IntegrationParser {
 
-    fun parse(string: String, player: Player): String
+    // scope says which of the placeholders are meant, see PlaceholderScope
+    fun parse(string: String, player: Player, scope: PlaceholderScope = PlaceholderScope.NONE): String
 
 }
