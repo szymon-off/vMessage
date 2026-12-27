@@ -39,13 +39,16 @@ class ChatHandler : MessagesHandler("chat") {
         if (!event.result.isAllowed) return null
 
         return EventTask.async {
-            try {
-                @Suppress("DEPRECATION")
-                event.result = PlayerChatEvent.ChatResult.denied() // Possible because of Signed Velocity Dependency
-                broadcast(event.player, event.message)
-            } catch (e: Exception) {
-                VMessage.get().logger.error("Failed to cancel chat event for player ${event.player.username}. Is SignedVelocity missing?: ${e.message}")
-            }
+            // before denying, so that if this throws the message still reaches the backend instead of vanishing
+            broadcast(event.player, event.message)
+
+            // a player that is switching servers has no server for SignedVelocity to tell about the cancel,
+            // and denying a signed message while it can't makes Velocity kick the player
+            // (this check was first proposed by XenWayne in https://github.com/szymon-off/vMessage/pull/22)
+            if (event.player.currentServer.isEmpty) return@async
+
+            @Suppress("DEPRECATION")
+            event.result = PlayerChatEvent.ChatResult.denied() // Possible because of Signed Velocity Dependency
         }
     }
 
