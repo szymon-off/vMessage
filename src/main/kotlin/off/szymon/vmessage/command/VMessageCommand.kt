@@ -19,7 +19,9 @@ import com.velocitypowered.api.command.BrigadierCommand
 import com.velocitypowered.api.command.CommandSource
 import off.szymon.fishy.api.FishyAPI
 import off.szymon.vmessage.VMessage
+import off.szymon.vmessage.message.ConnectionHandler
 import off.szymon.vmessage.message.HandlerManager
+import off.szymon.vmessage.message.handler.ChatHandler
 import kotlin.jvm.optionals.getOrDefault
 
 class VMessageCommand : PluginCommand("vmessage", "vmsg", "vm") {
@@ -97,16 +99,20 @@ class VMessageCommand : PluginCommand("vmessage", "vmsg", "vm") {
             return Command.SINGLE_SUCCESS // handled properly
         }
 
-        if (handler.requiresMessage && message == null) {
-            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Not enough arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
-            return Command.SINGLE_SUCCESS // handled properly
-        }
-        if (!handler.requiresMessage && message != null) {
-            sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Too many arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
-            return Command.SINGLE_SUCCESS // handled properly
+        when (handler) {
+            is ChatHandler -> handler.broadcast(player, message ?: run {
+                sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Not enough arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
+                return Command.SINGLE_SUCCESS // handled properly
+            })
+            is ConnectionHandler -> {
+                if (message != null) {
+                    sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Too many arguments provided for '<#00ffff>$type</#00ffff>'</gray>")
+                    return Command.SINGLE_SUCCESS // handled properly
+                }
+                handler.broadcast(player)
+            }
         }
 
-        if (message == null) handler.broadcast(player) else handler.broadcast(player, message)
         sendMessage(ctx.source, "<dark_gray>▎</dark_gray><gray>Sent fake '<#00ffff>$type</#00ffff>' message as</gray> <#00ffff>${player.username}</#00ffff>")
         return Command.SINGLE_SUCCESS
     }

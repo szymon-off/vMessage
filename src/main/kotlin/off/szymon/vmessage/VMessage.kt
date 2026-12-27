@@ -65,7 +65,7 @@ class VMessage @Inject constructor(
     val metricsFactory: Metrics.Factory
 ) {
 
-    // TODO: For 2.0.1: cleanup codebase more, use FishyAPI stable
+    // TODO: For 2.0.1: handlers and commands only extend FishyMessenger to use sendMessage(), find a cleaner way
 
     companion object {
         private lateinit var instance: VMessage
@@ -78,6 +78,7 @@ class VMessage @Inject constructor(
         instance = this
     }
 
+    @Suppress("UNUSED_PARAMETER", "unused")
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
         val description = plugin.description

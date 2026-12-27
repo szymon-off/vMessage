@@ -16,13 +16,11 @@ import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.player.ServerPostConnectEvent
 import com.velocitypowered.api.proxy.Player
-import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.config.Config
-import off.szymon.vmessage.message.MessagesHandler
+import off.szymon.vmessage.message.ConnectionHandler
 import off.szymon.vmessage.message.ServerAliases
-import off.szymon.vmessage.message.parser.DefaultParser
 
-class JoinHandler : MessagesHandler("join") {
+class JoinHandler : ConnectionHandler("join") {
 
     private val serverAliases = ServerAliases.get()
 
@@ -34,16 +32,9 @@ class JoinHandler : MessagesHandler("join") {
         return EventTask.async { broadcast(event.player) }
     }
 
-    override fun broadcast(player: Player) {
-        val format = Config.get().tree.messages.join.format
-        sendMessage(
-            VMessage.get().proxy,
-            format,
-            DefaultParser(mapOf(
-                $$"$player$" to player.username,
-                $$"$server$" to serverAliases.getServerName(player.currentServer)
-            ), player)
-        )
-    }
+    override fun getPlaceholders(player: Player): Map<String, String> = mapOf(
+        $$"$player$" to player.username,
+        $$"$server$" to serverAliases.getServerName(player.currentServer)
+    )
 
 }

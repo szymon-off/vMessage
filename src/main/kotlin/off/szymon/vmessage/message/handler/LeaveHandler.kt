@@ -16,13 +16,11 @@ import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.connection.DisconnectEvent
 import com.velocitypowered.api.proxy.Player
-import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.config.Config
-import off.szymon.vmessage.message.MessagesHandler
+import off.szymon.vmessage.message.ConnectionHandler
 import off.szymon.vmessage.message.ServerAliases
-import off.szymon.vmessage.message.parser.DefaultParser
 
-class LeaveHandler : MessagesHandler("leave") {
+class LeaveHandler : ConnectionHandler("leave") {
 
     private val serverAliases = ServerAliases.get()
 
@@ -32,20 +30,12 @@ class LeaveHandler : MessagesHandler("leave") {
         if (event.loginStatus != DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN) return null
 
         if (event.player.hasPermission(Config.get().tree.settings.silentPermissions.leave)) return null
-        @Suppress("DuplicatedCode")
         return EventTask.async { broadcast(event.player) }
     }
 
-    override fun broadcast(player: Player) {
-        val format = Config.get().tree.messages.leave.format
-        sendMessage(
-            VMessage.get().proxy,
-            format,
-            DefaultParser(mapOf(
-                $$"$player$" to player.username,
-                $$"$server$" to serverAliases.getServerName(player.currentServer)
-            ), player)
-        )
-    }
+    override fun getPlaceholders(player: Player): Map<String, String> = mapOf(
+        $$"$player$" to player.username,
+        $$"$server$" to serverAliases.getServerName(player.currentServer)
+    )
 
 }

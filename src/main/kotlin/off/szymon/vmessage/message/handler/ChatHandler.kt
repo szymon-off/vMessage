@@ -25,8 +25,6 @@ import off.szymon.vmessage.message.parser.ChatParser
 
 class ChatHandler : MessagesHandler("chat"), AwaitingEventExecutor<PlayerChatEvent> {
 
-    override val requiresMessage: Boolean = true
-
     // CUSTOM is a PostOrder too, but it isn't an actual position
     @Suppress("DEPRECATION")
     private val order: PostOrder = PostOrder.entries
@@ -60,11 +58,11 @@ class ChatHandler : MessagesHandler("chat"), AwaitingEventExecutor<PlayerChatEve
         }
     }
 
-    override fun broadcast(player: Player, message: String) {
+    fun broadcast(player: Player, message: String) {
         val chatConfig = Config.get().tree.messages.chat
         sendMessage(
             VMessage.get().proxy,
-            chatConfig.format,
+            format,
             ChatParser(player, MessageSanitizer.sanitize(message, chatConfig.allowMiniMessage)),
         )
     }

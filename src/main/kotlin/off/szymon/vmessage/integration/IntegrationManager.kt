@@ -42,6 +42,7 @@ class IntegrationManager : IntegrationParser {
 
         // takes the place of LuckPerms when it isn't loaded, so $prefix$ and the like turn into nothing instead of showing up in messages
         if (getIntegration(LuckPermsIntegration::class.java) == null) {
+            vMessage.logger.info("Loading 'empty-meta' integration...")
             integrations[EmptyMetaIntegration::class.java] = EmptyMetaIntegration(config.tree.placeholders.luckPerms.customMeta)
         }
     }

@@ -16,13 +16,11 @@ import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.player.ServerPostConnectEvent
 import com.velocitypowered.api.proxy.Player
-import off.szymon.vmessage.VMessage
 import off.szymon.vmessage.config.Config
-import off.szymon.vmessage.message.MessagesHandler
+import off.szymon.vmessage.message.ConnectionHandler
 import off.szymon.vmessage.message.ServerAliases
-import off.szymon.vmessage.message.parser.DefaultParser
 
-class ChangeHandler : MessagesHandler("change") {
+class ChangeHandler : ConnectionHandler("change") {
 
     private val serverAliases = ServerAliases.get()
 
@@ -34,18 +32,10 @@ class ChangeHandler : MessagesHandler("change") {
         return EventTask.async { broadcast(event.player) }
     }
 
-    override fun broadcast(player: Player) {
-        val format = Config.get().tree.messages.change.format
-
-        sendMessage(
-            VMessage.get().proxy,
-            format,
-            DefaultParser(mapOf(
-                $$"$player$" to player.username,
-                $$"$old_server$" to serverAliases.getServerName(player.currentServer.flatMap { serverConnection -> serverConnection.previousServer }),
-                $$"$new_server$" to serverAliases.getServerName(player.currentServer)
-            ), player)
-        )
-    }
+    override fun getPlaceholders(player: Player): Map<String, String> = mapOf(
+        $$"$player$" to player.username,
+        $$"$old_server$" to serverAliases.getServerName(player.currentServer.flatMap { serverConnection -> serverConnection.previousServer }),
+        $$"$new_server$" to serverAliases.getServerName(player.currentServer)
+    )
 
 }
