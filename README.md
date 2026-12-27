@@ -10,11 +10,11 @@ A Velocity plugin that shows chat, joins, leaves and server switches to everyone
 
 | Dependency | Version |
 | --- | --- |
-| Velocity | 4.0.0 or newer                                                                                                                                                                                                                                        |
-| Java | 25                                                                                                                                                                                                                                                    |
-| [SignedVelocity](https://modrinth.com/plugin/signedvelocity) | On the proxy and on every backend. Only needed for chat: vMessage cancels the original chat event on the proxy and sends its own, and with signed chat that needs SignedVelocity. Without it, chat is unreliable; joins, leaves and switches are fine. |
-| [LuckPerms](https://luckperms.net) | Optional. Gives you `$prefix$`, `$suffix$` and custom meta placeholders.                                                                                                                                                                              |
-| [PAPIProxyBridge](https://modrinth.com/plugin/papiproxybridge) | Optional. Lets formats use PlaceholderAPI placeholders.                                                                                                                                                                                               |
+| Velocity | 4.0.0 or newer                                                                                                                                                                                                                                                                |
+| Java | 25                                                                                                                                                                                                                                                                            |
+| [SignedVelocity](https://modrinth.com/plugin/signedvelocity) | On the proxy and on every backend, **version 1.3.0 or newer**. Only needed for chat: vMessage cancels the original chat event on the proxy and sends its own, and with signed chat that needs SignedVelocity. Without it, chat is unreliable; joins, leaves and switches are fine. |
+| [LuckPerms](https://luckperms.net) | Optional. Gives you `$prefix$`, `$suffix$` and custom meta placeholders.                                                                                                                                                                                                      |
+| [PAPIProxyBridge](https://modrinth.com/plugin/papiproxybridge) | Optional. Lets formats use PlaceholderAPI placeholders.                                                                                                                                                                                                                       |
 
 ## Installing
 
@@ -33,7 +33,7 @@ What the conversion does:
 
 - Placeholders change from `%player%` to `$player$`. Formats, enabled flags and permission defaults carry over.
 - `server-aliases` moves to `settings.server-aliases`, and `luck-perms-meta` to `placeholders.luck-perms.custom-meta`.
-- In `/msg` formats, `%sender-server%` and `%receiver-server%` become `$sender_server$` and `$receiver_server$`. `$prefix$` and `$suffix$` now mean the *other* player's, which is what `%receiver-prefix%` meant in the sender's copy and `%sender-prefix%` in the receiver's.
+- In `/msg` formats, `%sender-server%` and `%receiver-server%` become `$sender_server$` and `$receiver_server$`. The prefixes and suffixes follow the same pattern, so `%sender-prefix%` becomes `$sender_prefix$`.
 
 [Permissions](https://github.com/szymon-off/vMessage/wiki/Upgrading-from-1.x#permissions) aren't part of the config, so they aren't converted. The silent permissions were renamed from `vmessage.silent.*` to `vmessage-silent.*` (see [Silent joins, leaves and switches](#silent-joins-leaves-and-switches)); update them in your permissions plugin.
 
@@ -122,7 +122,9 @@ Placeholders per format:
 | `commands.broadcast.format.player` | `$player$`, `$message$`, `$server$` |
 | `commands.broadcast.format.console` | `$message$` |
 
-On top of these, every format that involves a player also accepts `$prefix$` and `$suffix$` (LuckPerms), your own `&meta&` placeholders (below) and PlaceholderAPI placeholders (when PAPIProxyBridge is installed).
+On top of these, every format that involves a player also accepts `$prefix$` and `$suffix$` (LuckPerms), your own `&meta&` placeholders (below) and PlaceholderAPI placeholders (when PAPIProxyBridge is installed). Without LuckPerms, the prefix, suffix and meta ones are left blank.
+
+In `/message` formats, those show the *other* player's values, so you see the prefix of whoever you're talking to. Use `$sender_prefix$` or `$receiver_prefix$` (same for suffixes) if you want a specific player's. Your own metas work the same way: `&rank&` also has `&sender_rank&` and `&receiver_rank&`. PlaceholderAPI placeholders are always the other player's.
 
 Server names come from `settings.server-aliases`, which maps a server's name in `velocity.toml` to the text shown to players:
 
