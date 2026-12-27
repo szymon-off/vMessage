@@ -37,7 +37,7 @@ repositories {
 
 dependencies {
     /* Fishy API */
-    implementation("off.szymon:fishy-api:0.9.5+eaab114a") { // TODO: if it works release as stable
+    implementation("off.szymon:fishy-api:0.9.5+dc16299a") { // TODO: if it works release as stable
         exclude(group = "net.kyori") // Adventure is provided by Velocity, bundling FishyAPI's copy would only add a second, older one
     }
 
@@ -86,6 +86,7 @@ val generateVersion = tasks.register("generateVersion") {
 /* ShadowJAR */
 tasks.shadowJar {
     archiveClassifier.set("")
+    from("LICENSE.md") { into("META-INF") }
     relocate("kotlin", "off.szymon.vmessage.libs.kotlin")
     relocate("org.spongepowered.configurate", "off.szymon.vmessage.libs.configurate")
     relocate("org.bstats", "off.szymon.vmessage.libs.bstats")
