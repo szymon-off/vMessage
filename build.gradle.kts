@@ -11,8 +11,10 @@
  */
 
 plugins {
-    kotlin("jvm") version "2.2.21"
-    id("com.gradleup.shadow") version "9.3.0"
+    kotlin("jvm") version "2.4.20"
+    kotlin("kapt") version "2.4.20"
+    id("com.gradleup.shadow") version "9.6.1"
+    `maven-publish`
 }
 
 group = "off.szymon"
@@ -22,7 +24,7 @@ version = pluginVersion
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(17))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
@@ -30,65 +32,51 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://jitpack.io/")
-    maven("https://mvn-repo.arim.space/lesser-gpl3/")
-    maven("https://mvn-repo.arim.space/gpl3/")
-    maven("https://mvn-repo.arim.space/affero-gpl3/")
-    maven("https://repo.szymonoff.me/repository/fishy-dependencies/")
+    maven("https://repo.william278.net/releases/")
+    maven("https://repo.szymonoff.me/repository/maven-public/")
 }
 
 dependencies {
-    /* Configurate */
-    /*
-    - The 4.2.0+YAML_COMMENTS version is a custom build that includes YAML comments support.
-    - It is hosted in my personal Maven repository at https://repo.szymonoff.me/repository/fishy-dependencies/
-    - It is based on this PR: https://github.com/SpongePowered/Configurate/pull/410 by @Tim203
-     */
-    implementation("org.spongepowered:configurate-core:4.2.0+YAML_COMMENTS")
-    implementation("org.spongepowered:configurate-yaml:4.2.0+YAML_COMMENTS") {
-        exclude(group = "org.spongepowered", module = "configurate-core")
-    }
-    implementation("org.spongepowered:configurate-extra-kotlin:4.2.0+YAML_COMMENTS") {
-        exclude(group = "org.spongepowered", module = "configurate-core")
+    /* Fishy API */
+    implementation("off.szymon:fishy-api:0.9.6") {
+        exclude(group = "net.kyori") // Adventure is provided by Velocity, bundling FishyAPI's copy would only add a second, older one
     }
 
     /* Velocity API */
-    compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT") {
-        exclude(group = "org.spongepowered", module = "configurate-core")
-        exclude(group = "org.spongepowered", module = "configurate-yaml")
-    }
-    annotationProcessor("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT") {
-        exclude(group = "org.spongepowered", module = "configurate-core")
-        exclude(group = "org.spongepowered", module = "configurate-yaml")
-    }
+    compileOnly("com.velocitypowered:velocity-api:4.0.0")
+    kapt("com.velocitypowered:velocity-api:4.0.0")
 
-    /* Plugin Compatibility APIs */
-    compileOnly("net.luckperms:api:5.4")
-    compileOnly("space.arim.libertybans:bans-api:1.1.0")
-    compileOnly("com.gitlab.ruany:LiteBansAPI:0.6.1")
+    /* Plugin Integration APIs */
+    // Placeholder Plugins
+    compileOnly("net.luckperms:api:5.5")
+    compileOnly("net.william278:papiproxybridge:1.8")
 
     /* Usage Statistics */
-    implementation("org.bstats:bstats-velocity:3.1.0")
+    implementation("org.bstats:bstats-velocity:3.2.1")
 }
 
-/* Generate Version.java */
+/* Generate Version.kt: build/generated/source/version/kotlin/off/szymon/vmessage/generated/Version.kt -> Treated as a source */
+val generateVersion = tasks.register("generateVersion") {
+    description = "Generates a Version.kt file containing the plugin version."
+    val outputDir = layout.buildDirectory.dir("generated/source/version/kotlin")
+    val versionString = pluginVersion
 
-val generateVersion by tasks.registering {
-    val outputDir = layout.buildDirectory.dir("generated/source/version/java")
-
+    // Declared as an input so a different -PpluginVersion reruns the task instead of reusing a stale Version.kt
+    inputs.property("version", versionString)
     outputs.dir(outputDir)
 
     doLast {
         val versionFile = outputDir.get()
-            .file("off/szymon/vmessage/generated/Version.java")
+            .file("off/szymon/vmessage/generated/Version.kt")
             .asFile
 
         versionFile.parentFile.mkdirs()
         versionFile.writeText(
             """
-            package off.szymon.vmessage.generated;
+            package off.szymon.vmessage.generated
 
-            public final class Version {
-                public static final String VERSION = "$version";
+            object Version {
+                const val VERSION: String = "$versionString"
             }
             """.trimIndent()
         )
@@ -96,34 +84,43 @@ val generateVersion by tasks.registering {
 }
 
 
-sourceSets {
-    named("main") {
-        java.srcDir(generateVersion.map { it.outputs.files.singleFile })
-    }
-}
-
-
-tasks.compileJava {
-    dependsOn(generateVersion)
-}
-
-
 /* ShadowJAR */
 tasks.shadowJar {
     archiveClassifier.set("")
+    from("LICENSE.md") { into("META-INF") }
     relocate("kotlin", "off.szymon.vmessage.libs.kotlin")
     relocate("org.spongepowered.configurate", "off.szymon.vmessage.libs.configurate")
     relocate("org.bstats", "off.szymon.vmessage.libs.bstats")
+    relocate("off.szymon.fishy.api", "off.szymon.vmessage.libs.fishyapi")
 }
 
 tasks.build {
     dependsOn("shadowJar")
 }
 
-/* Java Sources */
+/* Publishing, there is no repository set up yet */
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["shadow"])
+            pom {
+                licenses {
+                    license {
+                        name.set("GPL-3.0")
+                        url.set("https://www.gnu.org/licenses/gpl-3.0.html")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* Sources */
 sourceSets {
     main {
-        java.srcDirs("src/main/java")
-        resources.srcDirs("src/main/resources")
+        java.setSrcDirs(emptyList<String>()) // Disables src/main/java
+        kotlin.srcDir("src/main/kotlin")
+        kotlin.srcDir(generateVersion.map { it.outputs.files.singleFile })
+        resources.srcDir("src/main/resources")
     }
 }
