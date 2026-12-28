@@ -19,11 +19,13 @@ A Velocity plugin that shows chat, joins, leaves and server switches to everyone
 ## Installing
 
 1. Drop `vMessage-<version>.jar` into the proxy's `plugins` folder.
-2. Install SignedVelocity on the proxy and all backends.
+2. Install [SignedVelocity](https://modrinth.com/plugin/signedvelocity) on the proxy **and on every backend**.
 3. Start the proxy. The config is created at `plugins/vmessage/config.yml`.
 4. Edit it and run `/vmessage reload`.
 
-Chat, join, leave and switch messages work without any permissions set up.
+> **Seeing every chat message twice?** SignedVelocity is missing on one of your backends. It has to be on all of them, not just the proxy.
+
+Everything except `/broadcast` and the `/vmessage` subcommands works without any permissions set up.
 
 ## Upgrading from 1.x
 
