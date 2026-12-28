@@ -113,6 +113,7 @@ class VMessage @Inject constructor(
         CommandManager()
     }
 
+    @Synchronized // two reloads at the same time would leave listeners registered twice
     fun reloadVMessage() {
         Config.get().load()
 //        detectSignedVelocity()
