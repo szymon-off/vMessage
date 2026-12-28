@@ -15,6 +15,7 @@ package off.szymon.vmessage.message.handler
 import com.velocitypowered.api.event.EventTask
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.connection.DisconnectEvent
+import com.velocitypowered.api.network.ProtocolState
 import com.velocitypowered.api.proxy.Player
 import off.szymon.vmessage.config.Config
 import off.szymon.vmessage.message.ConnectionHandler
@@ -26,8 +27,9 @@ class LeaveHandler : ConnectionHandler("leave") {
 
     @Subscribe
     fun onLeave(event: DisconnectEvent): EventTask? {
-        // anything else means the player never reached a server, so no join message was sent either
-        if (event.loginStatus != DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN) return null
+        // never reached a server, so no join message was sent either.
+        // the login status isn't enough, because it's also different for players kicked by a backend
+        if (event.loginStatus != DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN && event.player.protocolState != ProtocolState.PLAY) return null
 
         if (event.player.hasPermission(Config.get().tree.settings.silentPermissions.leave)) return null
         return EventTask.async { broadcast(event.player) }
