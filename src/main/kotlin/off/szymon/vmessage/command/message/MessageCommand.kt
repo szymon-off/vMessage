@@ -63,11 +63,11 @@ class MessageCommand : PluginCommand("message", "msg", "tell", "whisper", "w") {
     fun sendPrivateMessage(sender: Player, receiver: Player, message: String) {
         val messageConfig = Config.get().tree.commands.message
 
+        setReplyTargets(sender.uniqueId, receiver.uniqueId)
+
         val parser = MessageCommandParser(sender, receiver, MessageSanitizer.sanitize(message, messageConfig.allowMiniMessage))
         sendMessage(receiver, messageConfig.format.receiver, parser)
         sendMessage(sender, messageConfig.format.sender, parser)
-
-        setReplyTargets(sender.uniqueId, receiver.uniqueId)
     }
 
     override fun createCommand(): BrigadierCommand {
