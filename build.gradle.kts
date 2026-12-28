@@ -38,7 +38,7 @@ repositories {
 
 dependencies {
     /* Fishy API */
-    implementation("off.szymon:fishy-api:0.9.5+dc16299a") { // TODO: if it works release as stable
+    implementation("off.szymon:fishy-api:0.9.6") {
         exclude(group = "net.kyori") // Adventure is provided by Velocity, bundling FishyAPI's copy would only add a second, older one
     }
 
